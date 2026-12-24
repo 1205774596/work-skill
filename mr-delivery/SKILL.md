@@ -1,11 +1,11 @@
 ---
-name: changelog-ci-jenkins-merge
-description: "先将 main 代码合并到当前 MR 分支、更新 ChangeLog.md、提交推送并创建 GitLab MR，使用渐进轮询脚本（10s→20s→30s）监听 CI；CI 失败自动根据最后 50 行报错修复，CI 通过后触发 Jenkins 合并，并继续渐进轮询 MR 评论（merge-bot），若无需修改则自动回复并再次触发 Jenkins 合并，若需修改则修复后重走流程。整个循环最多 10 次。"
+name: mr-delivery
+description: "前端专用 MR 交付：先将 main 代码合并到当前 MR 分支、更新 ChangeLog.md、执行前端构建与校验、提交推送并创建 GitLab MR，使用渐进轮询脚本（10s→20s→30s）监听 CI；CI 失败自动根据最后 50 行报错修复，CI 通过后触发 Jenkins 合并，并继续渐进轮询 MR 评论（merge-bot），若无需修改则自动回复并再次触发 Jenkins 合并，若需修改则修复后重走流程。整个循环最多 10 次。"
 ---
 
-# 更新 ChangeLog、CI 监听修复、Jenkins 合并与 MR 评论闭环
+# 前端专用 MR 交付（ChangeLog + CI 监听修复 + Jenkins 合并闭环）
 
-本技能将 `ChangeLog.md` 更新、代码提交推送、CI 监听修复、Jenkins 自动合并以及合并后 `merge-bot` 评论处理串联为完整闭环。
+本技能专为前端仓库（如 Vue / TypeScript 项目）设计，将 `origin/main` 同步、`ChangeLog.md` 更新、前端本地验证、代码提交推送、CI 监听修复、Jenkins 自动合并以及合并后 `merge-bot` 评论处理串联为完整闭环。
 
 ## 核心约束
 
@@ -45,9 +45,9 @@ description: "先将 main 代码合并到当前 MR 分支、更新 ChangeLog.md�
    - 若合并过程中出现冲突（包括 `ChangeLog.md` 冲突），先解决全部冲突并完成合并提交。
 2. 合并 `main` 完成后，读取 `ChangeLog.md` 的 `## [Unreleased]` 区块及当前分支相对 `origin/main` 的变动摘要（`git diff --stat origin/main...HEAD`），在对应分类（`### Added` / `### Changed` / `### Fixed`）下补充清晰简洁的变更说明，确保同类三级标题不重复。
 
-### 第 2 步：本地测试、格式化与推送创建 MR
+### 第 2 步：前端本地校验与推送创建 MR
 
-1. 对修改文件执行格式化与本地全量测试（如 `gofmt -w`、`go test -count=1 ./...`）。
+1. 对修改文件执行前端本地类型检查、Lint、单测与构建（按仓库 `package.json` 脚本执行，例如 `npm run typecheck` / `npm run lint` / `npm run build` / `npm test`）。
 2. 按明确路径暂存并提交：
    ```powershell
    git add <scoped-files>
